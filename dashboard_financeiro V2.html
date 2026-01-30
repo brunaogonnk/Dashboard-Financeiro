@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Dashboard Financeiro</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body{margin:0;font-family:Arial;background:#0f172a;color:#e5e7eb}
+    header{padding:20px;background:#020617;text-align:center;font-size:24px;font-weight:bold}
+    .container{padding:20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px}
+    .card{background:#020617;padding:20px;border-radius:14px;box-shadow:0 10px 25px rgba(0,0,0,.35)}
+    .card h3{margin:0 0 10px;font-size:15px;color:#94a3b8}
+    .value{font-size:28px;font-weight:bold}
+    .positive{color:#22c55e}.negative{color:#ef4444}
+    .form-container,.filter-container{margin:20px;background:#020617;padding:20px;border-radius:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+    input,select,button{padding:10px;border-radius:8px;border:none;font-size:14px}
+    button{background:#2563eb;color:#fff;font-weight:bold;cursor:pointer}
+    button:hover{background:#1d4ed8}
+    .chart-container{background:#020617;padding:20px;border-radius:14px;margin:20px}
+    table{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}
+    th,td{padding:8px;border-bottom:1px solid #1e293b}
+    .delete{color:#ef4444;cursor:pointer;font-weight:bold}
+    footer{text-align:center;padding:12px;font-size:12px;color:#64748b}
+  </style>
+</head>
+<body>
+
+<header>💰 Dashboard Financeiro</header>
+
+<section class="container">
+  <div class="card"><h3>Saldo</h3><div id="saldo" class="value">R$ 0,00</div></div>
+  <div class="card"><h3>Receitas</h3><div id="receitas" class="value positive">R$ 0,00</div></div>
+  <div class="card"><h3>Despesas</h3><div id="despesas" class="value negative">R$ 0,00</div></div>
+</section>
+
+<div class="form-container">
+  <input id="descricao" placeholder="Descrição" />
+  <input id="valor" type="number" placeholder="Valor" />
+  <select id="tipo"><option value="receita">Receita</option><option value="despesa">Despesa</option></select>
+  <select id="categoria">
+    <option value="Alimentação">Alimentação</option>
+    <option value="Aluguel">Aluguel</option>
+    <option value="Transporte">Transporte</option>
+    <option value="Lazer">Lazer</option>
+    <option value="Outros">Outros</option>
+  </select>
+  <input id="mes" type="month" />
+  <button onclick="adicionar()">Adicionar</button>
+</div>
+
+<div class="filter-container">
+  <select id="filtroMes" onchange="renderizar()"><option value="">Todos os meses</option></select>
+  <select id="filtroCategoria" onchange="renderizar()">
+    <option value="">Todas categorias</option>
+    <option>Alimentação</option><option>Aluguel</option><option>Transporte</option><option>Lazer</option><option>Outros</option>
+  </select>
+</div>
+
+<div class="chart-container"><canvas id="grafico"></canvas></div>
+
+<div class="chart-container">
+  <h3>Histórico</h3>
+  <table><thead><tr><th>Descrição</th><th>Categoria</th><th>Mês</th><th>Valor</th><th></th></tr></thead><tbody id="lista"></tbody></table>
+</div>
+
+<footer>Projeto ideal para vaga de estágio • JavaScript puro</footer>
+
+<script>
+let dados = JSON.parse(localStorage.getItem('dados')) || [];
+let chart;
+
+function salvar(){localStorage.setItem('dados',JSON.stringify(dados))}
+
+function adicionar(){
+  const d=descricao.value,v=+valor.value,t=tipo.value,c=categoria.value,m=mes.value;
+  if(!d||v<=0||!m)return alert('Preencha tudo corretamente');
+  dados.push({d,v,t,c,m});salvar();renderizar();descricao.value=valor.value='';}
+
+function remover(i){dados.splice(i,1);salvar();renderizar()}
+
+function renderizar(){
+  const fm=filtroMes.value,fc=filtroCategoria.value;
+  const lista=document.getElementById('lista');lista.innerHTML='';
+  let r=0,dp=0;
+  const filtrados=dados.filter(x=>(!fm||x.m===fm)&&(!fc||x.c===fc));
+  filtrados.forEach((x,i)=>{
+    x.t==='receita'?r+=x.v:dp+=x.v;
+    lista.innerHTML+=`<tr><td>${x.d}</td><td>${x.c}</td><td>${x.m}</td><td>R$ ${x.v.toLocaleString('pt-BR')}</td><td class='delete' onclick='remover(${i})'>✖</td></tr>`});
+  receitas.innerText=`R$ ${r.toLocaleString('pt-BR')}`;
+  despesas.innerText=`R$ ${dp.toLocaleString('pt-BR')}`;
+  saldo.innerText=`R$ ${(r-dp).toLocaleString('pt-BR')}`;
+  atualizarGrafico(r,dp);atualizarFiltros();}
+
+function atualizarFiltros(){
+  const meses=[...new Set(dados.map(d=>d.m))];
+  filtroMes.innerHTML='<option value="">Todos os meses</option>';
+  meses.forEach(m=>filtroMes.innerHTML+=`<option>${m}</option>`)}
+
+function atualizarGrafico(r,d){if(chart)chart.destroy();chart=new Chart(grafico,{type:'doughnut',data:{labels:['Receitas','Despesas'],datasets:[{data:[r,d],backgroundColor:['#22c55e','#ef4444']}]} });}
+
+renderizar();
+</script>
+</body>
+</html>
